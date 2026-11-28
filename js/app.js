@@ -141,6 +141,17 @@ function loadSession() {
   }
 }
 
+function describeLoginError(error) {
+  const raw = error.body ? JSON.stringify(error.body).slice(0, 160) : "";
+  if (error.kind === "credentials") {
+    return `Server từ chối tài khoản/mật khẩu (status 400). Tài khoản tạo bằng Google thường CHƯA có mật khẩu Locket — hãy đặt mật khẩu trong app chính thức, hoặc dán idToken. ${raw}`;
+  }
+  if (error.kind === "server") {
+    return `${error.message}. ${raw}`;
+  }
+  return `${error.message || error}`;
+}
+
 async function ensureToken() {
   if (!state.session) throw new ApiError("chưa đăng nhập", 401, null);
   if (state.session.expiresAt - 60000 < Date.now() && state.session.refreshToken) {
@@ -398,7 +409,7 @@ function wire() {
       el("login-pw").value = "";
       showMain();
     } catch (error) {
-      el("login-error").textContent = `${error.message}. Kiểm tra lại tài khoản/mật khẩu, hoặc dùng token.`;
+      el("login-error").textContent = describeLoginError(error);
       el("login-error").hidden = false;
     } finally {
       el("login-btn").disabled = false;

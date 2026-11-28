@@ -55,3 +55,13 @@ locket_cli.py # CLI cùng protocol (tuỳ chọn, dùng để lấy token)
 - Payload của `postMomentV2` được dựng lại từ việc phân tích APK Android; nếu Locket đổi schema, phần đăng bài có thể cần chỉnh. Log và API console hiển thị nguyên response để dễ sửa.
 - Chưa hỗ trợ video, frame do người dùng tải lên, hay đăng nhiều ảnh một lần.
 - Không liên kết với Locket. Dùng cho mục đích cá nhân, tuân thủ điều khoản của Locket.
+
+## Lỗi `status 400` khi đăng nhập
+
+`{"result":{"status":400}}` là server Locket từ chối cặp định danh/mật khẩu (HTTP vẫn trả 200). Nguyên nhân thường gặp:
+
+- Tài khoản tạo bằng Google chưa có mật khẩu Locket. Cách sửa: mở app chính thức → phần tài khoản → thêm email và đặt mật khẩu, sau đó đăng nhập lại ở đây bằng email đó.
+- Định danh không khớp: dùng đúng giá trị app yêu cầu (số điện thoại dạng `+84...` hoặc email đã liên kết).
+- Tài khoản đã có mật khẩu nhưng gõ sai: dùng "quên mật khẩu" trong app chính thức.
+
+Thông báo lỗi trên web có in kèm nguyên response của server để dễ đối chiếu.

@@ -49,7 +49,9 @@ export async function signIn(identifier, password) {
     (node && node.token);
   if (!token) {
     const status = (node && node.status) || res.status;
-    throw new ApiError(`server từ chối đăng nhập (status ${status})`, status, body);
+    const error = new ApiError(`server từ chối đăng nhập (status ${status})`, status, body);
+    error.kind = status === 400 ? "credentials" : "server";
+    throw error;
   }
   return exchangeCustomToken(token);
 }
