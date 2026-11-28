@@ -143,6 +143,59 @@ export async function uploadImage(blob, idToken) {
   return `${STORAGE_BASE}/${bucket}/o/${encodeURIComponent(name)}?alt=media&token=${token}`;
 }
 
+
+export async function sendLoginCode(phone) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/sendVerificationCode`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        data: {
+          phone,
+          operation: "sign_in",
+          device_model: navigator.userAgentData?.platform || navigator.platform || "web",
+          use_password_if_available: false,
+        },
+      }),
+    });
+  } catch {
+    const error = new ApiError("trình duyệt không gọi được endpoint gửi SMS", 0, null);
+    error.kind = "cors";
+    throw error;
+  }
+  const body = await readJson(res);
+  const node = unwrap(body) || {};
+  if (body.raw || res.status >= 500) {
+    const error = new ApiError(`gateway trả ${res.status}`, res.status, body);
+    error.kind = "gateway";
+    throw error;
+  }
+  if (!res.ok || (node.status && node.status !== 200)) {
+    const error = new ApiError(node.error || `không gửi được mã (status ${node.status || res.status})`, node.status || res.status, body);
+    error.kind = node.status === 601 ? "no_account" : "server";
+    throw error;
+  }
+  return node;
+}
+
+export async function verifyLoginCode(phone, code) {
+  const res = await fetch(`${API_BASE}/checkVerificationCode`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ data: { phone, verification_code: code } }),
+  });
+  const body = await readJson(res);
+  const node = unwrap(body) || {};
+  const token = node?.data?.token || body?.data?.token || node?.token;
+  if (!token) {
+    const error = new ApiError(node.error || `mã không đúng (status ${node.status || res.status})`, node.status || res.status, body);
+    error.kind = "code";
+    throw error;
+  }
+  return exchangeCustomToken(token);
+}
+
 export async function fetchFriends(uid, idToken) {
   const { body } = await call("fetchUserV2", { user_uid: uid }, idToken);
   const node = unwrap(body);

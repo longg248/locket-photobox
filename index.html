@@ -19,13 +19,33 @@
       <p class="muted">Đăng nhập bằng tài khoản Locket của bạn. Mật khẩu chỉ đi tới <code>api.locketcamera.com</code>, không qua server nào khác.</p>
       <p class="muted">Tài khoản tạo bằng Google thường <strong>chưa có mật khẩu Locket</strong>. Nếu server trả <code>status 400</code>, hãy đặt mật khẩu trong app chính thức (mục email/mật khẩu) rồi quay lại, hoặc dùng ô dán token bên dưới.</p>
 
-      <label for="login-id">Email hoặc số điện thoại</label>
-      <input id="login-id" type="text" autocomplete="username" placeholder="ban@example.com" />
+      <div class="tabs" role="tablist">
+        <button id="tab-sms" class="tab active" role="tab">SMS OTP</button>
+        <button id="tab-pw" class="tab" role="tab">Email + mật khẩu</button>
+      </div>
 
-      <label for="login-pw">Mật khẩu</label>
-      <input id="login-pw" type="password" autocomplete="current-password" placeholder="••••••••" />
+      <div id="pane-sms">
+        <label for="sms-phone">Số điện thoại của tài khoản Locket</label>
+        <p class="muted">Cách này không cần mật khẩu. Nếu nút gửi báo lỗi CORS, chạy <code>python locket_cli.py sms --phone &lt;số&gt; --send</code> rồi nhập mã bên dưới.</p>
+        <input id="sms-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+849xxxxxxxx" />
+        <button id="sms-send" class="primary">Gửi mã qua SMS</button>
+        <div id="sms-step2" hidden>
+          <label for="sms-code">Mã 6 số vừa nhận</label>
+          <input id="sms-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="123456" />
+          <button id="sms-verify" class="primary">Xác nhận và đăng nhập</button>
+        </div>
+      </div>
 
-      <button id="login-btn" class="primary">Đăng nhập</button>
+      <div id="pane-pw" hidden>
+        <label for="login-id">Email hoặc số điện thoại</label>
+        <input id="login-id" type="text" autocomplete="username" placeholder="ban@example.com" />
+
+        <label for="login-pw">Mật khẩu Locket</label>
+        <input id="login-pw" type="password" autocomplete="current-password" placeholder="••••••••" />
+
+        <button id="login-btn" class="primary">Đăng nhập</button>
+      </div>
+
       <p id="login-error" class="error" hidden></p>
 
       <details class="token-fallback">

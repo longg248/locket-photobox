@@ -65,3 +65,19 @@ locket_cli.py # CLI cùng protocol (tuỳ chọn, dùng để lấy token)
 - Tài khoản đã có mật khẩu nhưng gõ sai: dùng "quên mật khẩu" trong app chính thức.
 
 Thông báo lỗi trên web có in kèm nguyên response của server để dễ đối chiếu.
+
+## Đăng nhập bằng SMS (không cần mật khẩu)
+
+Đây là cách elingo dùng. Locket có 2 endpoint:
+
+- `POST /sendVerificationCode` với `{phone, operation:"sign_in", device_model, use_password_if_available:false}`
+- `POST /checkVerificationCode` với `{phone, verification_code}`
+
+`checkVerificationCode` gọi được trực tiếp từ trình duyệt, nhưng `sendVerificationCode` trả 502 cho mọi request có `Origin` (chặn CORS) — vì vậy phải gửi mã bằng CLI rồi nhập mã trên web:
+
+```bash
+python locket_cli.py sms --phone +84xxxxxxxxx --send
+# nhận SMS, mở tab "SMS OTP" trên web, nhập số + mã -> đăng nhập
+```
+
+Nếu muốn gửi thẳng từ web thì cần một proxy nhỏ (Cloudflare Worker / Vercel function) — GitHub Pages không chạy được server.

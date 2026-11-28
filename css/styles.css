@@ -43,7 +43,7 @@ code { background: #222; padding: 1px 5px; border-radius: 6px; font-size: 12px; 
 
 label { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
-input[type="text"], input[type="password"], textarea {
+input[type="text"], input[type="password"], input[type="tel"], textarea {
   width: 100%;
   background: var(--card-2);
   border: 1px solid var(--line);
@@ -190,3 +190,9 @@ button:disabled { opacity: .5; cursor: default; }
   .layout { grid-template-columns: 1fr; padding: 14px; }
   .topbar { padding: 12px 14px; }
 }
+
+.tabs { display: flex; gap: 6px; background: var(--card-2); padding: 4px; border-radius: 12px; margin-bottom: 6px; }
+.tab { flex: 1; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; padding: 9px 10px; border-radius: 9px; }
+.tab.active { background: var(--gold); color: #1a1200; }
+#pane-sms, #pane-pw { display: flex; flex-direction: column; gap: 10px; }
+#pane-sms button, #pane-pw button { margin-top: 4px; }

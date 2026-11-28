@@ -181,6 +181,47 @@ def cmd_api(args):
     return 0 if status == 200 else 1
 
 
+def cmd_sms(args):
+    status, data = api_post(
+        "sendVerificationCode",
+        {
+            "phone": args.phone,
+            "operation": "sign_in",
+            "device_model": "cli",
+            "use_password_if_available": False,
+        },
+    )
+    node = data.get("result") or data
+    code_status = node.get("status")
+    if status != 200 or code_status not in (None, 200):
+        print(f"send failed ({code_status}): {json.dumps(node, ensure_ascii=False)}", file=sys.stderr)
+        if not node.get("status"):
+            print("hint: 502 usually means the SMS gateway is rate limited; wait a few minutes.", file=sys.stderr)
+        return 1
+    print(f"code sent to {args.phone}")
+    if args.send:
+        return 0
+
+    code = input("6-digit code from the SMS: ").strip()
+    status, data = api_post("checkVerificationCode", {"phone": args.phone, "verification_code": code})
+    token = find_token(data)
+    if not token:
+        print(f"invalid code: {json.dumps(data, ensure_ascii=False)}", file=sys.stderr)
+        return 1
+    fb = sign_in_with_custom_token(token)
+    session = {
+        "uid": fb["localId"],
+        "idToken": fb["idToken"],
+        "refreshToken": fb["refreshToken"],
+        "expiresAt": time.time() + int(fb.get("expiresIn", 3600)),
+        "account": args.phone,
+    }
+    save_session(session)
+    print(f"ok uid={session['uid']}")
+    print(f"session: {SESSION_PATH}")
+    return 0
+
+
 def cmd_logout(args):
     if os.path.exists(SESSION_PATH):
         os.remove(SESSION_PATH)
@@ -197,6 +238,11 @@ def main(argv=None):
     p_login.add_argument("--password", required=True)
     p_login.add_argument("--debug", action="store_true")
     p_login.set_defaults(func=cmd_login)
+
+    p_sms = sub.add_parser("sms", help="sign in with an SMS code (no password needed)")
+    p_sms.add_argument("--phone", required=True, help="phone in E.164, e.g. +849xxxxxxxx")
+    p_sms.add_argument("--send", action="store_true", help="only send the code, do not prompt for it")
+    p_sms.set_defaults(func=cmd_sms)
 
     p_who = sub.add_parser("whoami", help="show the cached session")
     p_who.set_defaults(func=cmd_whoami)

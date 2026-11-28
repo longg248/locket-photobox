@@ -3,9 +3,11 @@
   call,
   fetchFriends,
   refreshSession,
+  sendLoginCode,
   sessionFromIdToken,
   signIn,
   uploadImage,
+  verifyLoginCode,
 } from "./api.js";
 
 const SESSION_KEY = "locket.photobox.session";
@@ -145,6 +147,18 @@ function describeLoginError(error) {
   const raw = error.body ? JSON.stringify(error.body).slice(0, 160) : "";
   if (error.kind === "credentials") {
     return `Server từ chối tài khoản/mật khẩu (status 400). Tài khoản tạo bằng Google thường CHƯA có mật khẩu Locket — hãy đặt mật khẩu trong app chính thức, hoặc dán idToken. ${raw}`;
+  }
+  if (error.kind === "cors") {
+    return "Trình duyệt không gửi được SMS (endpoint chặn CORS). Chạy trên máy: python locket_cli.py sms --phone <số> --send — rồi nhập mã ở đây để hoàn tất.";
+  }
+  if (error.kind === "gateway") {
+    return `Gateway Locket trả ${error.status} — thường do rate limit, chờ vài phút rồi thử lại. ${raw}`;
+  }
+  if (error.kind === "no_account") {
+    return `Số điện thoại này chưa có tài khoản Locket. ${raw}`;
+  }
+  if (error.kind === "code") {
+    return `Mã không đúng hoặc đã hết hạn. ${raw}`;
   }
   if (error.kind === "server") {
     return `${error.message}. ${raw}`;
@@ -413,6 +427,53 @@ function wire() {
       el("login-error").hidden = false;
     } finally {
       el("login-btn").disabled = false;
+    }
+  });
+
+  const selectTab = (which) => {
+    const sms = which === "sms";
+    el("tab-sms").classList.toggle("active", sms);
+    el("tab-pw").classList.toggle("active", !sms);
+    el("pane-sms").hidden = !sms;
+    el("pane-pw").hidden = sms;
+    el("login-error").hidden = true;
+  };
+  el("tab-sms").addEventListener("click", () => selectTab("sms"));
+  el("tab-pw").addEventListener("click", () => selectTab("pw"));
+
+  el("sms-send").addEventListener("click", async () => {
+    const phone = el("sms-phone").value.trim();
+    if (!phone) return;
+    el("login-error").hidden = true;
+    el("sms-send").disabled = true;
+    try {
+      await sendLoginCode(phone);
+      el("sms-step2").hidden = false;
+      el("sms-code").focus();
+    } catch (error) {
+      el("login-error").textContent = describeLoginError(error);
+      el("login-error").hidden = false;
+    } finally {
+      el("sms-send").disabled = false;
+    }
+  });
+
+  el("sms-verify").addEventListener("click", async () => {
+    const phone = el("sms-phone").value.trim();
+    const code = el("sms-code").value.trim();
+    if (!phone || !code) return;
+    el("login-error").hidden = true;
+    el("sms-verify").disabled = true;
+    try {
+      saveSession(await verifyLoginCode(phone, code));
+      el("sms-code").value = "";
+      el("sms-step2").hidden = true;
+      showMain();
+    } catch (error) {
+      el("login-error").textContent = describeLoginError(error);
+      el("login-error").hidden = false;
+    } finally {
+      el("sms-verify").disabled = false;
     }
   });
 
