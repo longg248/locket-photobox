@@ -1,0 +1,57 @@
+﻿# Locket Photobox
+
+Photobooth chạy trên trình duyệt: chụp ảnh (hoặc chọn ảnh), chọn khung, viết caption, rồi đăng thẳng lên tài khoản Locket của bạn.
+
+Không có server trung gian. Toàn bộ xử lý ảnh chạy trên máy bạn; mật khẩu chỉ được gửi tới `api.locketcamera.com` (đúng như app chính thức) và session được lưu bằng `localStorage` của trình duyệt.
+
+## Tính năng
+
+- Đăng nhập bằng email/số điện thoại + mật khẩu Locket, tự refresh token.
+- Dán `idToken` Firebase để dùng khi tài khoản không có mật khẩu (đăng nhập Google).
+- Camera trước/sau qua `getUserMedia`, hoặc chọn ảnh từ máy.
+- 6 khung (trắng, đen, vàng, film, vignette), 5 bộ lọc màu.
+- Caption vẽ trực tiếp lên ảnh bằng font Anton.
+- Xuất PNG về máy.
+- Chọn người nhận từ danh sách bạn bè và đăng qua `postMomentV2`.
+- API console để gọi thử bất kỳ endpoint nào của Locket.
+
+## Chạy local
+
+```bash
+python -m http.server 8765 --directory .
+# mở http://127.0.0.1:8765
+```
+
+Camera chỉ hoạt động trên `https://` hoặc `localhost`, nên đừng mở bằng `file://`.
+
+## Lấy idToken (khi đăng nhập bằng Google)
+
+Tài khoản tạo bằng Google thường không có mật khẩu, nên luồng email + mật khẩu sẽ bị server từ chối. Có thể lấy token bằng công cụ dòng lệnh đi kèm rồi dán vào ô "Tôi đăng nhập bằng Google":
+
+```bash
+python locket_cli.py login --phone "<email hoặc số>" --password "<mật khẩu>"
+python locket_cli.py token
+```
+
+## Cấu trúc
+
+```
+index.html
+css/styles.css
+js/api.js     # login, refresh, upload Firebase Storage, gọi API Locket
+js/app.js     # UI, canvas, camera, đăng bài
+locket_cli.py # CLI cùng protocol (tuỳ chọn, dùng để lấy token)
+```
+
+## Cách hoạt động
+
+1. `POST https://api.locketcamera.com/signInWithPhonePassword` → Firebase custom token.
+2. Đổi custom token qua `identitytoolkit.googleapis.com` (kèm header `X-Android-Package` / `X-Android-Cert` để qua API key restriction).
+3. Ảnh được đẩy lên Firebase Storage bucket `locket-img` tại đường dẫn `thumbnails/<uuid>`.
+4. `POST /postMomentV2` với `thumbnail_url`, `caption`, `recipients`.
+
+## Giới hạn
+
+- Payload của `postMomentV2` được dựng lại từ việc phân tích APK Android; nếu Locket đổi schema, phần đăng bài có thể cần chỉnh. Log và API console hiển thị nguyên response để dễ sửa.
+- Chưa hỗ trợ video, frame do người dùng tải lên, hay đăng nhiều ảnh một lần.
+- Không liên kết với Locket. Dùng cho mục đích cá nhân, tuân thủ điều khoản của Locket.

@@ -1,0 +1,109 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Locket Photobox — chụp ảnh và đăng lên Locket</title>
+<meta name="description" content="Photobooth trên trình duyệt: chụp ảnh, chọn khung, viết caption và đăng thẳng lên Locket. Chạy hoàn toàn trên máy bạn." />
+<meta name="theme-color" content="#000000" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700&display=swap" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<main id="app">
+  <section id="screen-login" class="screen">
+    <div class="card login-card">
+      <h1>Locket <span class="gold">Photobox</span></h1>
+      <p class="muted">Đăng nhập bằng tài khoản Locket của bạn. Mật khẩu chỉ đi tới <code>api.locketcamera.com</code>, không qua server nào khác.</p>
+
+      <label for="login-id">Email hoặc số điện thoại</label>
+      <input id="login-id" type="text" autocomplete="username" placeholder="ban@example.com" />
+
+      <label for="login-pw">Mật khẩu</label>
+      <input id="login-pw" type="password" autocomplete="current-password" placeholder="••••••••" />
+
+      <button id="login-btn" class="primary">Đăng nhập</button>
+      <p id="login-error" class="error" hidden></p>
+
+      <details class="token-fallback">
+        <summary>Tôi đăng nhập bằng Google (không có mật khẩu)</summary>
+        <p class="muted">Dán một <code>idToken</code> Firebase còn hạn (lấy từ CLI hoặc extension) để dùng tạm.</p>
+        <textarea id="token-input" rows="3" placeholder="eyJhbGciOiJSUzI1NiIs..."></textarea>
+        <button id="token-btn" class="secondary">Dùng token này</button>
+      </details>
+    </div>
+  </section>
+
+  <section id="screen-main" class="screen" hidden>
+    <header class="topbar">
+      <div class="brand">Locket <span class="gold">Photobox</span></div>
+      <div class="who">
+        <span id="uid-chip" class="chip"></span>
+        <button id="logout-btn" class="ghost">Đăng xuất</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="stage">
+        <canvas id="canvas" width="1080" height="1080"></canvas>
+        <video id="video" playsinline autoplay muted hidden></video>
+        <div class="stage-actions">
+          <button id="shoot-btn" class="primary">Chụp</button>
+          <button id="camera-btn" class="secondary">Bật camera</button>
+          <label class="file-btn secondary">
+            Chọn ảnh
+            <input id="file-input" type="file" accept="image/*" hidden />
+          </label>
+        </div>
+      </div>
+
+      <aside class="controls">
+        <section class="group">
+          <h2>Khung</h2>
+          <div id="frame-list" class="chips"></div>
+        </section>
+
+        <section class="group">
+          <h2>Màu</h2>
+          <div id="filter-list" class="chips"></div>
+        </section>
+
+        <section class="group">
+          <h2>Caption</h2>
+          <input id="caption-input" type="text" maxlength="120" placeholder="Viết gì đó..." />
+          <label class="check"><input id="caption-toggle" type="checkbox" checked /> Hiện caption trên ảnh</label>
+        </section>
+
+        <section class="group">
+          <h2>Người nhận</h2>
+          <div class="row">
+            <button id="friends-btn" class="secondary small">Tải bạn bè</button>
+            <button id="friends-all" class="ghost small">Chọn tất cả</button>
+          </div>
+          <ul id="friends-list" class="friends"></ul>
+        </section>
+
+        <section class="group">
+          <button id="post-btn" class="primary wide">Đăng lên Locket</button>
+          <button id="download-btn" class="secondary wide">Tải ảnh PNG</button>
+          <p id="post-status" class="status"></p>
+        </section>
+
+        <details class="group advanced">
+          <summary>API console</summary>
+          <input id="api-endpoint" type="text" placeholder="fetchUserV2" />
+          <textarea id="api-body" rows="4">{}</textarea>
+          <button id="api-send" class="secondary small">Gửi</button>
+          <pre id="api-out" class="log"></pre>
+        </details>
+
+        <pre id="log" class="log"></pre>
+      </aside>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
